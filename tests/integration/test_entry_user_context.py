@@ -28,7 +28,7 @@ def test_entry_pages_are_served_without_user_context(app_config):
     assert chat.status_code == 200
     assert "/assets/app/chat.js" in chat.get_data(as_text=True)
     assert "contextNonce=" not in re.search(r'data-get-object-url="([^"]+)"', widget_html).group(1)
-    assert "js-widget-sdk@1.3.0" in widget_html
+    assert "js-widget-sdk@1.4.0" in widget_html
     with client.session_transaction() as session_data:
         assert "userContext" not in session_data
 
