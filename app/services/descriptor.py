@@ -6,6 +6,7 @@ from app.scenario.events import SCENARIO_ACTIONS
 
 
 def build_descriptor_xml(config: AppConfig, *, endpoint_base: str | None = None) -> str:
+    # [feature:global-buttons] объявления глобальных кнопок ниже.
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <ServerApplication xmlns="https://apps-api.moysklad.ru/xml/ns/appstore/app/v2"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -91,16 +92,24 @@ def build_descriptor_xml(config: AppConfig, *, endpoint_base: str | None = None)
             <locations>
                 <document.customerorder.edit/>
                 <document.customerorder.list/>
+                <global.application.menu/>
             </locations>
         </button>
         <button name="navigate-to" title="Открыть ссылку">
             <locations>
                 <document.customerorder.edit/>
+                <global.application.menu/>
             </locations>
         </button>
         <button name="show-popup" title="Открыть popup">
             <locations>
                 <document.customerorder.edit/>
+                <global.application.menu/>
+            </locations>
+        </button>
+        <button name="global-async" title="Запустить фоновую операцию">
+            <locations>
+                <global.application.menu/>
             </locations>
         </button>
     </buttons>
