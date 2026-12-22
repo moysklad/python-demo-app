@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import Mock
+
+import pytest
+from requests import Response
 
 from app.integrations.http_client import HttpJsonResponse
 from app.integrations.vendor_api import VendorApi
@@ -14,6 +18,43 @@ class FakeHttpClient:
     def request_json_detailed(self, method: str, url: str, bearer_token: str, data: Any = None, **options: Any) -> HttpJsonResponse:
         self.calls.append({"method": method, "url": url, "data": data, **options})
         return self.response
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        HttpJsonResponse(status_code=200, json_body=None, successful=True),
+        HttpJsonResponse(status_code=404, json_body={"errors": [{"code": 2009}]}, successful=False),
+    ],
+)
+def test_complete_button_process_posts_notification_and_preserves_response(app_config, response):
+    http_client = FakeHttpClient(response)
+
+    result = VendorApi(app_config, http_client).complete_button_process("app-1", "process-1", "Готово")
+
+    assert result == response
+    assert http_client.calls == [{
+        "method": "POST",
+        "url": f"{app_config.moysklad_vendor_api_endpoint_url}/apps/app-1/button/complete",
+        "data": {"asyncProcessId": "process-1", "notification": {"text": "Готово"}},
+        "service_name": "vendor-api",
+        "retryable": False,
+        "log_body": False,
+    }]
+
+
+def test_complete_button_process_returns_rate_limit_without_retry(app_config, monkeypatch):
+    response = Response()
+    response.status_code = 429
+    response.headers["X-Lognex-Retry-After"] = "5000"
+    response._content = b"{}"
+    send = Mock(return_value=response)
+    monkeypatch.setattr("app.integrations.http_client.HTTPAdapter.send", send)
+    result = VendorApi(app_config).complete_button_process("app-1", "process-1", "Готово")
+
+    assert result.status_code == 429
+    assert not result.successful
+    send.assert_called_once()
 
 
 def test_exchange_user_context_posts_token_without_logging_body(app_config):

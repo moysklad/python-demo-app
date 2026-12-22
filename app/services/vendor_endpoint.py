@@ -4,9 +4,10 @@ import logging
 from typing import Any, Literal, TypedDict
 
 from app.domain.app_instance import AppInstance, AppInstanceRepository, AppStatus
+from app.integrations.vendor_api import VendorApi
 # [feature:loyalty] программа лояльности: реакция на Install/Uninstall.
 from app.loyalty.service import LoyaltyService
-from app.services.buttons import process_document_button_click, process_list_button_click
+from app.services.buttons import process_button_click, process_list_button_click, start_async_button
 from app.services.common import ServiceResponse
 from app.services.utils import has_required_settings
 
@@ -64,9 +65,11 @@ class VendorButtonBody(TypedDict, total=False):
 
 
 class VendorEndpointService:
-    def __init__(self, app_repository: AppInstanceRepository, loyalty_service: LoyaltyService) -> None:
+    def __init__(self, app_repository: AppInstanceRepository, loyalty_service: LoyaltyService, vendor_api: VendorApi) -> None:
         self._app_repository = app_repository
         self._loyalty_service = loyalty_service
+        # [feature:global-buttons] клиент фоновой операции.
+        self._vendor_api = vendor_api
 
     def put_app(self, app_id: str, account_id: str, body: ActivationBody) -> ServiceResponse:
         """
@@ -182,9 +185,16 @@ class VendorEndpointService:
 
         logger.info("Button clicked for appId=%s on accountId=%s: %s", app_id, account_id, button_name)
 
+        # [feature:global-buttons] обработка глобального клика.
+        if extension_point == "global.application.menu":
+            if button_name == "global-async":
+                return ServiceResponse(json_body=start_async_button(app_id, self._vendor_api))
+            return ServiceResponse(json_body=process_button_click(button_name, extension_point))
+
         if button_name and isinstance(object_id, str) and object_id:
-            return ServiceResponse(json_body=process_document_button_click(button_name, extension_point, object_id,
-                                                                           _dict_or_none(body.get("user"))))
+            return ServiceResponse(
+                json_body=process_button_click(button_name, extension_point, object_id, _dict_or_none(body.get("user")))
+            )
 
         if button_name == "show-notification" and isinstance(selected, list):
             objects = [item for item in selected if isinstance(item, dict)]

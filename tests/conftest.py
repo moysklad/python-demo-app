@@ -88,6 +88,11 @@ class FakeVendorApi:
             data=VendorApiUserContext(account_id="account-1", user_id="user-id-1", user_uid="user-1", role="admin"),
         )
         self.exchanged_tokens: list[str] = []
+        self.button_completions: list[tuple[str, str, str]] = []
+
+    def complete_button_process(self, app_id: str, process_id: str, text: str) -> HttpJsonResponse:
+        self.button_completions.append((app_id, process_id, text))
+        return HttpJsonResponse(status_code=200, json_body=None, successful=True)
 
     def exchange_user_context(self, token: str) -> UserContextExchangeResult:
         self.exchanged_tokens.append(token)

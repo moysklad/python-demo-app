@@ -125,7 +125,8 @@ def create_app(
         user_context_service=user_context_service,
         entry_service=EntryService(runtime_config, app_repository, json_api_factory, loyalty_service, scenario_service),
         utils_service=UtilsService(runtime_config, app_repository, user_context_service, vendor_api, json_api_factory),
-        vendor_endpoint_service=VendorEndpointService(app_repository, loyalty_service),
+        # [feature:global-buttons] клиент Vendor API для фоновой операции.
+        vendor_endpoint_service=VendorEndpointService(app_repository, loyalty_service, vendor_api),
         loyalty_service=loyalty_service,
         scenario_service=scenario_service,
     )

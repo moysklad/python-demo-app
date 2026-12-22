@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.config import AppConfig
-from app.integrations.http_client import HttpClient
+from app.integrations.http_client import HttpClient, HttpJsonResponse
 from app.security.jwt_tools import build_vendor_api_jwt
 
 
@@ -64,6 +64,18 @@ class VendorApi:
             build_vendor_api_jwt(self._config),
             body,
             service_name="vendor-api",
+        )
+
+    # [feature:global-buttons] завершение фоновой операции.
+    def complete_button_process(self, app_id: str, process_id: str, text: str) -> HttpJsonResponse:
+        return self._http_client.request_json_detailed(
+            "POST",
+            f"{self._config.moysklad_vendor_api_endpoint_url}/apps/{app_id}/button/complete",
+            build_vendor_api_jwt(self._config),
+            {"asyncProcessId": process_id, "notification": {"text": text}},
+            service_name="vendor-api",
+            retryable=False,
+            log_body=False,
         )
 
     def update_app_status(self, app_id: str, account_id: str, status: str) -> bool:
